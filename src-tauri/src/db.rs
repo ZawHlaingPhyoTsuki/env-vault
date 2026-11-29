@@ -115,6 +115,20 @@ pub fn has_encrypted_data(conn: &Connection) -> AppResult<bool> {
     Ok(count > 0)
 }
 
+pub fn get_meta(conn: &Connection, key: &str) -> AppResult<Option<String>> {
+    conn.query_row("SELECT value FROM meta WHERE key = ?1", params![key], |row| row.get(0))
+        .optional()
+        .map_err(Into::into)
+}
+
+pub fn set_meta(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
 // Projects
 
 pub fn create_project(conn: &Connection, name: &str) -> AppResult<Project> {

@@ -13,6 +13,11 @@ import type {
 
 export const api = {
   getInitStatus: () => invoke<string | null>("get_init_status"),
+  getLockStatus: () => invoke<boolean>("get_lock_status"),
+  lockVault: () => invoke<void>("lock_vault"),
+  unlockVault: () => invoke<void>("unlock_vault"),
+  getAutoLockMinutes: () => invoke<number>("get_auto_lock_minutes"),
+  setAutoLockMinutes: (minutes: number) => invoke<void>("set_auto_lock_minutes", { minutes }),
   listProjects: () => invoke<ProjectSummary[]>("list_projects"),
   createProject: (name: string) => invoke<Project>("create_project", { name }),
   renameProject: (id: string, name: string) => invoke<Project>("rename_project", { id, name }),

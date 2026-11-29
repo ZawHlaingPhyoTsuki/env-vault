@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertTriangle, ArrowLeftRight, Copy, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Copy, Lock, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast, Toaster } from "sonner";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { CompareDialog } from "@/components/variables/compare-dialog";
 import { ImportDialog } from "@/components/variables/import-dialog";
 import { VariableEditor } from "@/components/variables/variable-editor";
+import { LockScreen } from "@/components/security/lock-screen";
+import { useAutoLockMinutes, useLockStatus, useLockVault } from "@/hooks/use-lock";
 import { useInitStatus } from "@/hooks/use-init";
 import { useProjects } from "@/hooks/use-projects";
 import { useEnvironments } from "@/hooks/use-environments";
@@ -38,6 +40,10 @@ function App() {
   const qc = useQueryClient();
   const [importOpen, setImportOpen] = React.useState(false);
   const [compareOpen, setCompareOpen] = React.useState(false);
+  const lockStatus = useLockStatus();
+  const autoLockMinutes = useAutoLockMinutes();
+  const lockVault = useLockVault();
+  const locked = !!lockStatus.data && !init.data;
 
   const copyAsEnv = async () => {
     if (!selectedEnvironmentId) return;
@@ -60,6 +66,27 @@ function App() {
     }
   }, [envs.data, selectedEnvironmentId]);
 
+  React.useEffect(() => {
+    if (locked) { setImportOpen(false); setCompareOpen(false); }
+  }, [locked]);
+
+  React.useEffect(() => {
+    const minutes = autoLockMinutes.data ?? 0;
+    if (locked || init.data || minutes <= 0) return;
+    const ms = minutes * 60_000;
+    let timer = window.setTimeout(() => { void lockVault.mutateAsync().catch((e) => toast.error(String(e))); }, ms);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void lockVault.mutateAsync().catch((e) => toast.error(String(e))); }, ms);
+    };
+    const events: Array<keyof WindowEventMap> = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"];
+    events.forEach((ev) => window.addEventListener(ev, reset, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, reset));
+    };
+  }, [locked, init.data, autoLockMinutes.data, lockVault]);
+
   if (init.isLoading) {
     return <div className="flex h-full items-center justify-center bg-background text-[13px] text-muted-foreground">Loading...</div>;
   }
@@ -79,6 +106,25 @@ function App() {
           </p>
         </div>
       </div>
+    );
+  }
+
+  if (locked) {
+    return (
+      <>
+        <LockScreen />
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            classNames: {
+              toast: "!rounded-none !border !border-border !bg-background !text-foreground !shadow-none",
+              description: "!text-muted-foreground",
+              error: "!border-destructive !text-destructive",
+              success: "!border-success !text-foreground",
+            },
+          }}
+        />
+      </>
     );
   }
 
@@ -121,6 +167,7 @@ function App() {
             {!selectedEnvironment && selectedProject && (
               <span className="font-mono text-[11px] text-muted-foreground">{selectedProject.environment_count} envs</span>
             )}
+            <Button size="sm" variant="secondary" onClick={() => { void lockVault.mutateAsync().catch((e) => toast.error(String(e))); }}><Lock size={16} strokeWidth={1.5} /> Lock</Button>
           </div>
         </header>
 

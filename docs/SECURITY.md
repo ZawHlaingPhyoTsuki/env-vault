@@ -40,7 +40,7 @@ EnvVault is a local-first desktop app for storing `.env` values in an encrypted 
 
 ## Known limitations / follow-ups
 
-- No auto-lock/inactivity lock yet (see `docs/future/03-auto-lock.md`).
+- Auto-lock/inactivity lock is implemented (see `docs/future/03-auto-lock.md`). Inactivity timeout is configurable; lock clears the in-memory master key and the UI requires unlock before revealing secrets.
 - No optional master password yet (see `docs/future/05-optional-master-password.md`).
 - No encrypted backup/export-vault yet (see `docs/future/04-encrypted-backup.md`).
 - Threat model assumes a non-compromised local user session.

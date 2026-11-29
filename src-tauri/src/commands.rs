@@ -74,6 +74,88 @@ pub fn get_init_status(state: State<'_, AppState>) -> AppResult<Option<String>> 
 }
 
 #[tauri::command]
+pub fn get_lock_status(state: State<'_, AppState>) -> AppResult<bool> {
+    let init_error = state
+        .init_error
+        .lock()
+        .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+    if init_error.is_some() {
+        return Ok(false);
+    }
+    let key = state
+        .master_key
+        .lock()
+        .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+    Ok(key.is_none())
+}
+
+#[tauri::command]
+pub fn lock_vault(state: State<'_, AppState>) -> AppResult<()> {
+    let mut guard = state
+        .master_key
+        .lock()
+        .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+    *guard = None;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn unlock_vault(state: State<'_, AppState>) -> AppResult<()> {
+    {
+        let init_error = state
+            .init_error
+            .lock()
+            .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+        if let Some(err) = init_error.as_ref() {
+            return Err(AppError::InvalidState(err.clone()));
+        }
+    }
+    {
+        let key = state
+            .master_key
+            .lock()
+            .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+        if key.is_some() {
+            return Ok(());
+        }
+    }
+
+    let has_encrypted_data = {
+        let conn = state
+            .conn
+            .lock()
+            .map_err(|_| AppError::InvalidState("database lock poisoned".into()))?;
+        db::has_encrypted_data(&conn).unwrap_or(false)
+    };
+
+    let os_keychain = crate::keychain::OsKeychain;
+    let master_key = crate::init_master_key(&os_keychain, has_encrypted_data)
+        .map_err(AppError::InvalidState)?;
+
+    let mut guard = state
+        .master_key
+        .lock()
+        .map_err(|_| AppError::InvalidState("state lock poisoned".into()))?;
+    if guard.is_none() {
+        *guard = Some(master_key);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_auto_lock_minutes(state: State<'_, AppState>) -> AppResult<u32> {
+    let conn = state.conn()?;
+    let value = db::get_meta(&conn, "auto_lock_minutes")?;
+    Ok(value.and_then(|v| v.parse::<u32>().ok()).unwrap_or(0))
+}
+
+#[tauri::command]
+pub fn set_auto_lock_minutes(state: State<'_, AppState>, minutes: u32) -> AppResult<()> {
+    let conn = state.conn()?;
+    db::set_meta(&conn, "auto_lock_minutes", &minutes.to_string())
+}
+
+#[tauri::command]
 pub fn list_projects(state: State<'_, AppState>) -> AppResult<Vec<ProjectSummary>> {
     let conn = state.conn()?;
     db::list_projects(&conn)

@@ -12,7 +12,7 @@ use commands::AppState;
 use crypto::{generate_master_key, MasterKey};
 use keychain::Keychain;
 
-fn init_master_key(
+pub(crate) fn init_master_key(
     keychain: &dyn Keychain,
     has_encrypted_data: bool,
 ) -> Result<MasterKey, String> {
@@ -83,6 +83,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_init_status,
+            commands::get_lock_status,
+            commands::lock_vault,
+            commands::unlock_vault,
+            commands::get_auto_lock_minutes,
+            commands::set_auto_lock_minutes,
             commands::list_projects,
             commands::create_project,
             commands::rename_project,
