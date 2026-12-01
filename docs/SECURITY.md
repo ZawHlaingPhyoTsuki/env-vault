@@ -15,21 +15,21 @@ EnvVault is a local-first desktop app for storing `.env` values in an encrypted 
 ### Does not protect against
 
 - **Malware running as the same user:** attackers can read process memory, access the OS keychain, inspect the desktop session, or hook the app.
-- **An unlocked desktop session:** anyone with access to the running/unlocked app can reveal or export secrets.
+- **An unlocked desktop session:** anyone with access to the running/unlocked app can reveal or copy secrets.
 - **Compromised OS/user/root access:** kernel-level attacks, rooted devices, or full account compromise are out of scope.
-- **Memory forensics while secrets are in use:** decrypted values are briefly present in memory when revealed/copied/imported/exported.
+- **Memory forensics while secrets are in use:** decrypted values are briefly present in memory when revealed/copied/imported/compared/exported as text.
 
 ## Encryption and key handling
 
 - **Master key:** 32 random bytes generated on first launch, stored in OS keychain (service `envvault`, account `master-key`; debug builds use `envvault-dev`). Key material is wrapped in `zeroize` where practical.
 - **Value encryption:** each value encrypted with AES-256-GCM and a fresh random 96-bit nonce. Ciphertext and nonce are stored per variable.
 - **Key lifecycle:** on startup, app loads key from OS keychain. If the key is missing/unavailable while encrypted data exists, the app shows a clear error and **does not** generate a new key.
-- **Plaintext boundary:** decrypted values are returned to frontend only for explicit reveal/copy/import-preview verification flows. List commands return masked placeholders.
+- **Plaintext boundary:** decrypted values are returned to frontend only for explicit reveal, copy-as-.env, import preview, compare, or export-text flows. List commands return masked placeholders.
 
 ## Tauri hardening
 
 - **CSP:** strict CSP in `src-tauri/tauri.conf.json`; no remote script origins; connect limited to Tauri IPC.
-- **Capabilities:** minimal permissions only - `core:default`, `clipboard-manager:allow-read-text`, `clipboard-manager:allow-write-text`. No broad filesystem scope.
+- **Capabilities:** minimal permissions only - `core:default`, `clipboard-manager:allow-read-text`, `clipboard-manager:allow-write-text`, `window-state:default`. No broad filesystem scope.
 - **No network features:** no telemetry, analytics, auto-update, or remote scripts. App is intended to work fully offline.
 
 ## Logging and data handling

@@ -7,12 +7,14 @@ EnvVault is a local-first Tauri 2 desktop app. The Rust backend owns all SQLite 
 ## Module overview
 
 ### Frontend (`src/`)
-- `src/App.tsx` - app shell, init/error handling, selection state, header actions.
+- `src/App.tsx` - app shell, init/error/lock handling, selection state, header actions, inactivity auto-lock.
 - `src/components/layout/sidebar.tsx` - project/environment tree and management dialogs.
 - `src/components/variables/variable-editor.tsx` - variable table, inline edit, reveal/copy/reorder/delete.
 - `src/components/variables/import-dialog.tsx` - paste `.env`, preview, import.
+- `src/components/variables/compare-dialog.tsx` - compare two environments with masked diff and per-value reveal.
+- `src/components/security/lock-screen.tsx` - locked vault screen and unlock/auto-lock timeout controls.
 - `src/components/ui/*` - square/border-based UI primitives.
-- `src/hooks/*` - TanStack Query hooks for init/projects/environments/variables.
+- `src/hooks/*` - TanStack Query hooks for init/projects/environments/variables/lock.
 - `src/lib/api.ts` - typed `invoke` wrappers.
 - `src/lib/types.ts` - frontend DTO types.
 - `src/index.css` - Tailwind v4 theme tokens, `--radius: 0rem`, dark/light variables.
@@ -59,8 +61,9 @@ meta         (key TEXT PK, value TEXT)
 2. **Key lookup:** `OsKeychain` reads master key from service `envvault`, account `master-key`.
 3. **First launch (no encrypted data):** generate random 32-byte key, store hex in OS keychain, keep key in memory (`Zeroizing`).
 4. **Existing encrypted data:** if key is missing/unavailable, set init error and **do not** generate a new key. UI shows vault initialization error.
-5. **Runtime use:** commands decrypt values only for explicit reveal/copy/export/import-related flows like reveal, copy, and import preview. List commands return masked placeholders.
-6. **Memory:** key/value plaintext is kept only as needed; key is wrapped in `Zeroizing`.
+5. **Runtime use:** commands decrypt values only for explicit reveal, copy-as-.env, import preview, compare, or export-text flows. List commands return masked placeholders.
+6. **Lock/unlock:** `lock_vault` clears the in-memory master key. `unlock_vault` reloads it from the OS keychain and refuses to generate a new key when encrypted data exists.
+7. **Memory:** key/value plaintext is kept only as needed; key is wrapped in `Zeroizing`.
 
 **Dev/prod isolation:** debug builds (`pnpm tauri dev`) use `app_data_dir/dev/envvault.db` and keychain service `envvault-dev`; release builds use `app_data_dir/envvault.db` and service `envvault`. This prevents dev testing from touching the installed app vault.
 
@@ -69,6 +72,11 @@ meta         (key TEXT PK, value TEXT)
 | Command | Purpose |
 |---|---|
 | `get_init_status` | Return init error, if any |
+| `get_lock_status` | Return whether the vault is locked |
+| `lock_vault` | Clear the in-memory master key |
+| `unlock_vault` | Reload master key from OS keychain |
+| `get_auto_lock_minutes` | Read auto-lock timeout setting |
+| `set_auto_lock_minutes` | Update auto-lock timeout setting |
 | `list_projects` | List projects with environment/variable counts |
 | `create_project` | Create project |
 | `rename_project` | Rename project |
@@ -87,10 +95,11 @@ meta         (key TEXT PK, value TEXT)
 | `preview_env_import` | Parse `.env` text and return masked preview/status rows |
 | `import_env_text` | Parse/encrypt/import `.env` text transactionally |
 | `export_env_text` | Decrypt and serialize environment as `.env` text |
+| `compare_environments` | Compare two environments and return masked diff statuses |
 
 ## Security boundaries
 
 - Frontend never receives master key.
-- Decrypted values cross boundary only for explicit reveal/copy/import-preview verification.
-- Tauri capabilities are minimal (clipboard read/write, dialog save). No broad fs scope.
+- Decrypted values cross boundary only for explicit reveal, copy-as-.env, import preview, compare, or export-text flows.
+- Tauri capabilities are minimal (clipboard read/write, window state). No broad fs scope.
 - Strict CSP; no remote scripts/network calls.
