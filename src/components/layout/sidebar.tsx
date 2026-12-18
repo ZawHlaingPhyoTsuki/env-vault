@@ -125,14 +125,21 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
 
   return (
     <aside className="flex w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center justify-between px-3 pb-2 pt-3">
-        <p className="px-1 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Projects</p>
-        <Button variant="ghost" size="icon" aria-label="New project" title="New project" onClick={() => openNameDialog({ kind: "create-project" })}>
+      <div className="flex h-[60px] shrink-0 items-center justify-between px-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">Projects</p>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="h-9 w-9 border-border bg-secondary text-foreground hover:border-input"
+          aria-label="New project"
+          title="New project"
+          onClick={() => openNameDialog({ kind: "create-project" })}
+        >
           <FolderPlus size={15} strokeWidth={1.5} />
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto px-2 pb-2">
+      <div className="flex-1 overflow-auto px-2 pb-3">
         {projects.isLoading && <p className="px-2 py-2 text-[13px] text-muted-foreground">Loading...</p>}
         {projects.data?.length === 0 && (
           <div className="px-2 py-4">
@@ -169,7 +176,7 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
         ))}
       </div>
 
-      <div className="border-t border-sidebar-border px-4 py-3 text-[11px] text-muted-foreground">
+      <div className="border-t border-sidebar-border px-4 py-3 text-[10px] uppercase tracking-[0.08em] text-muted-foreground/70">
         <div className="flex items-center gap-2"><Kbd>Ctrl/Cmd+N</Kbd><span>new project</span></div>
       </div>
 
@@ -237,12 +244,14 @@ function ProjectItem(props: {
     <div className="mb-1">
       <div
         className={cn(
-          "group flex items-center border border-transparent transition-colors duration-150",
-          props.selected ? "border-border bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-secondary",
+          "group relative flex items-center border border-transparent transition-colors duration-150",
+          props.selected
+            ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-ring"
+            : "hover:bg-secondary",
         )}
       >
         <button
-          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-[13px]"
+          className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-2 text-left text-[13px] font-medium"
           onClick={props.onToggle}
         >
           <span className={cn("text-muted-foreground", (props.selected || props.expanded) && "text-muted-foreground")}>
@@ -266,14 +275,14 @@ function ProjectItem(props: {
             <div
               key={env.id}
               className={cn(
-                "group/env flex items-center border border-transparent transition-colors duration-150",
+                "group/env relative flex items-center border border-transparent transition-colors duration-150",
                 props.selectedEnvironmentId === env.id
-                  ? "border-border bg-sidebar-accent text-sidebar-accent-foreground"
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-ring"
                   : "hover:bg-secondary",
               )}
             >
               <button
-                className="min-w-0 flex-1 px-2 py-1.5 text-left text-[13px]"
+                className="min-w-0 flex-1 px-2.5 py-1.5 text-left text-[13px]"
                 onClick={() => props.onSelectEnvironment(env.id)}
               >
                 <span className={cn("truncate font-mono text-[12px]", props.selectedEnvironmentId === env.id ? "text-foreground" : "text-muted-foreground")}>{env.name}</span>

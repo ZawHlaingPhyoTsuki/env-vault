@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, KeyRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast, Toaster } from "sonner";
@@ -133,6 +133,7 @@ function App() {
             </p>
           </div>
         </div>
+        <StatusBar autoLockMinutes={autoLockMinutes.data ?? 0} />
         {toaster}
       </div>
     );
@@ -154,6 +155,7 @@ function App() {
           onLock={() => {}}
         />
         <LockScreen />
+        <StatusBar autoLockMinutes={autoLockMinutes.data ?? 0} />
         {toaster}
       </div>
     );
@@ -209,10 +211,13 @@ function App() {
               projectId={selectedProject.id}
               environmentId={selectedEnvironment.id}
               environmentName={selectedEnvironment.name}
+              environments={envs.data ?? []}
+              onSelectEnvironment={setSelectedEnvironmentId}
             />
           )}
         </main>
       </div>
+      <StatusBar autoLockMinutes={autoLockMinutes.data ?? 0} />
       {selectedEnvironmentId && (
         <>
           <ImportDialog
@@ -238,12 +243,24 @@ function App() {
   );
 }
 
+function StatusBar({ autoLockMinutes }: { autoLockMinutes: number }) {
+  return (
+    <footer className="flex h-[33px] shrink-0 select-none items-center justify-between border-t border-border bg-background px-4 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground/70">
+      <span className="truncate">Local vault · Encrypted at rest · Offline</span>
+      <span className="shrink-0 pl-4">{autoLockMinutes > 0 ? `Auto-lock ${autoLockMinutes} min` : "Auto-lock off"}</span>
+    </footer>
+  );
+}
+
 function EmptyState({ label, title, description, hint }: { label: string; title: string; description: string; hint: string }) {
   return (
     <div className="w-full max-w-md border border-border bg-card p-6 text-card-foreground">
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-      <h2 className="mt-3 text-lg font-semibold tracking-tight text-foreground">{title}</h2>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+      <div className="flex h-14 w-14 items-center justify-center rounded-[12px] border border-border bg-accent text-ring">
+        <KeyRound size={24} strokeWidth={1.5} />
+      </div>
+      <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground/70">{label}</p>
+      <h2 className="mt-1.5 text-[16px] font-semibold tracking-tight text-foreground">{title}</h2>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-5 border border-border bg-secondary px-3 py-2">
         <p className="font-mono text-[12px] text-muted-foreground">{hint}</p>
       </div>

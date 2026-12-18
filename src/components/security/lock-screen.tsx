@@ -25,16 +25,16 @@ export function LockScreen() {
   const minutes = autoLock.data ?? 0;
 
   return (
-    <div className="flex h-full min-h-screen items-center justify-center bg-background p-6 text-foreground">
+    <div className="flex min-h-0 flex-1 items-center justify-center bg-background p-6 text-foreground">
       <div className="w-full max-w-md border border-border bg-card p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center border border-input bg-secondary text-ring">
-            <Lock size={16} strokeWidth={1.5} />
+          <div className="flex h-14 w-14 items-center justify-center rounded-[12px] border border-border bg-accent text-ring">
+            <Lock size={22} strokeWidth={1.5} />
           </div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Vault locked</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70">Vault locked</p>
         </div>
-        <h1 className="mt-5 text-xl font-semibold tracking-tight text-foreground">EnvVault is locked</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+        <h1 className="mt-4 text-[17px] font-semibold tracking-tight text-foreground">EnvVault is locked</h1>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
           Unlock to reveal, copy, import, or compare secrets. Your master key stays in the OS keychain.
         </p>
 
@@ -42,9 +42,9 @@ export function LockScreen() {
           <p className="mt-4 border border-destructive/40 bg-destructive/5 px-3 py-2 text-[13px] text-destructive">{error}</p>
         )}
 
-        <div className="mt-6 flex items-center gap-2">
-          <Button variant="primary" onClick={() => void onUnlock()} disabled={unlock.isPending}>
-            <Unlock size={16} strokeWidth={1.5} /> {unlock.isPending ? "Unlocking..." : "Unlock"}
+        <div className="mt-5">
+          <Button variant="primary" className="h-9 w-full font-semibold" onClick={() => void onUnlock()} disabled={unlock.isPending}>
+            <Unlock size={15} strokeWidth={1.5} /> {unlock.isPending ? "Unlocking..." : "Unlock"}
           </Button>
         </div>
 
