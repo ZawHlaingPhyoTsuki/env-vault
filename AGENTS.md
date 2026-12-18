@@ -5,7 +5,7 @@ Rules for AI coding agents working in EnvVault.
 ## Project shape
 
 - **Desktop app:** Tauri 2 + React + TypeScript + Vite.
-- **UI:** Tailwind CSS + shadcn/ui, monochrome, zero radius. Follow `docs/DESIGN.md`.
+- **UI:** Tailwind CSS + shadcn/ui, dark ArtCraft Launcher-inspired palette, zero radius. Follow `docs/DESIGN.md`.
 - **Backend:** Rust in `src-tauri/`. All crypto and database access lives in Rust. The frontend calls Tauri commands only.
 - **Data:** SQLite via `rusqlite` (`bundled`) in the OS app-data directory. Use migrations; never break existing data.
 - **Package manager:** pnpm.

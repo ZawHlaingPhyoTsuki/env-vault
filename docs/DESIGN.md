@@ -1,28 +1,24 @@
 # Design
 
-EnvVault uses a sharp, flat, technical, monochrome visual language. Reference points: Better Auth docs, Vercel/Geist dashboard feel, and default shadcn/ui with zero radius.
+EnvVault uses a dark, ArtCraft Launcher-inspired visual language: blue-black surfaces, subtle borders, flat controls, zero radius. Reference: `docs/artcraft-launcher.png`.
 
 ## Rules
 
-- **No rounded corners anywhere.** `--radius: 0rem` in `src/index.css`. No `rounded-*` Tailwind classes. Override shadcn components if they hardcode rounding.
-- **Borders, not shadows.** Separate areas with 1px solid borders (`border-border`). No box shadows, no gradients, no glassmorphism, no blur.
-- **Monochrome palette.** Near-black/near-white backgrounds and neutral grays for borders/muted text. Accent color only for meaning: red destructive/errors, green success, amber warnings. Primary buttons are solid foreground-on-background.
-- **Typography.** Geist Sans for UI; Geist Mono for keys, values, environment names, code, and keyboard shortcuts. Fonts are bundled locally (no CDN). Base size 13-14px, medium labels, slightly tight heading tracking.
-- **Density.** Compact 32-36px table rows, small paddings, 1px dividers. Information-dense but not cramped.
-- **Dark mode first.** Light mode follows the system theme. Both must be polished. Theme tokens are CSS variables in `src/index.css`.
+- **Dark-first.** Default theme is dark. Tokens live in `src/index.css` (`:root` and `.dark`).
+- **No rounded corners on UI chrome.** `--radius: 0rem` and no `rounded-*` classes. Exception: brand/app icon tiles may be rounded if added later.
+- **Borders, not shadows.** Separate areas with 1px borders. No box shadows, no gradients, no glassmorphism, no blur.
+- **Palette.** Blue-black surfaces (`#0D0E11` bg, `#111216` sidebar/top bar, `#14161B` cards, `#161920`/`#1E222D` controls/active). Borders `#2B3039` (containers) and `#404957` (interactive controls). Text `#F2F3F5` / `#A0A3AC` / dim `#6E7380`. Accent `#5468FF` for focus, active indicators, and key info only. Semantic: red destructive, green success, amber warning.
+- **Buttons/controls.** Dark bordered square controls (launcher style). Primary = `#1E222D` bg, `#404957` border, white text. Hover lifts to `#252B39`/accent surface. No solid blue fill for normal actions.
+- **Typography.** Geist Sans for UI; Geist Mono for keys, values, environment names, code, and keyboard shortcuts. Bundled locally (no CDN). Base 13–14px. Section labels are 11px uppercase with tracking.
+- **Density.** Compact (32–36px rows/controls), clear spacing, 1px dividers.
 - **Icons.** `lucide-react`, 16px, 1.5px stroke.
-- **Motion.** Minimal. 100-150ms opacity/color transitions only. No bouncy or scale animations.
-- **Focus states.** Visible 1px/2px square ring; never a rounded glow.
-- **Details.** Uppercase small muted section labels (e.g. `ENVIRONMENTS`), square `kbd`-style hints, thin grid lines/faint dotted background only on empty states.
+- **Motion.** Minimal. 100–150ms color/border/opacity transitions only.
+- **Focus states.** Visible 1px blue ring (`#5468FF`), square. Never a glow.
 
 ## Layout
 
-- Two panes: fixed ~260px sidebar (project > environments) separated by a 1px border from main panel.
-- Main header: breadcrumb (`project / environment`), variable count, actions (Import, Copy as .env).
-- Variable table columns: Key (mono) | Value (mono, masked `••••••••`) | Comment | Actions (reveal, copy, delete). Inline editing on click.
-- Empty states: short muted text, one primary button, keyboard hint.
-- Dialogs: square, 1px border, plain dimmed backdrop (no blur).
-
-## Theme setup
-
-The theme is defined in `src/index.css` using Tailwind CSS v4 tokens and CSS variables. Keep all colors as variables for light and dark so the app can be re-themed from one file.
+- Two panes: fixed ~260px sidebar (project > environments) on `#111216`, separated by a 1px border from the main workspace.
+- Main top bar: breadcrumb/context on the left, actions on the right (Import, Compare, Copy as .env, Lock).
+- Variable table: Key (mono) | Value (mono, masked) | Comment | Actions (reveal, copy, edit, move, delete). Inline editing.
+- Empty/error/lock states: bordered dark card/panel, short muted copy, one primary action.
+- Dialogs: square, 1px border, dimmed backdrop (no blur).

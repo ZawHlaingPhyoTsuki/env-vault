@@ -52,7 +52,7 @@ export function ImportDialog({ open, onOpenChange, environmentId, onImported }: 
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={"# paste .env here\nAPI_KEY=...\n"}
-          className="h-44 w-full border border-input bg-background px-3 py-2 font-mono text-[12px] text-foreground placeholder:text-muted-foreground focus-visible:outline-1 focus-visible:outline-ring"
+          className="h-44 w-full border border-input bg-secondary px-3 py-2 font-mono text-[12px] text-foreground placeholder:text-muted-foreground/70 transition-[border-color] duration-150 hover:border-muted-foreground/60 focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring"
         />
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => void preview()} disabled={loading || !text.trim()}>
@@ -66,23 +66,23 @@ export function ImportDialog({ open, onOpenChange, environmentId, onImported }: 
         {rows.length > 0 && (
           <div className="max-h-64 overflow-auto border border-border">
             <table className="w-full border-collapse text-[12px]">
-              <thead className="sticky top-0 bg-background">
+              <thead className="sticky top-0 bg-secondary">
                 <tr className="border-b border-border text-left">
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Key</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Value</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Status</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Line</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Message</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Key</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Value</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Status</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Line</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Message</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={`${r.line}-${r.key ?? "err"}-${i}`} className="border-b border-border last:border-b-0">
-                    <td className="px-3 py-2 font-mono">{r.key ?? "—"}</td>
+                  <tr key={`${r.line}-${r.key ?? "err"}-${i}`} className="border-b border-border last:border-b-0 hover:bg-secondary">
+                    <td className="px-3 py-2 font-mono text-foreground">{r.key ?? "—"}</td>
                     <td className="px-3 py-2 font-mono text-muted-foreground break-all">{r.masked_value || "—"}</td>
                     <td className="px-3 py-2">
                       <span className={cn(
-                        "inline-flex border px-1.5 py-0.5 text-[11px] uppercase tracking-[0.04em]",
+                        "inline-flex border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.04em]",
                         r.status === "new" && "border-success/40 text-success",
                         r.status === "will_overwrite" && "border-warning/40 text-warning",
                         r.status === "invalid" && "border-destructive/40 text-destructive",

@@ -140,22 +140,22 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
+      <div className="flex items-center justify-between border-b border-border px-5 py-3">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Variables</p>
-          <p className="font-mono text-[13px] text-muted-foreground">{environmentName}</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Variables</p>
+          <p className="mt-0.5 font-mono text-[13px] text-muted-foreground">{environmentName}</p>
         </div>
         <Button variant="primary" size="sm" onClick={() => setAdding(true)}><Plus size={16} strokeWidth={1.5} /> Add variable</Button>
       </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-[13px]">
-          <thead className="sticky top-0 z-10 bg-background">
+          <thead className="sticky top-0 z-10 bg-secondary">
             <tr className="border-b border-border text-left">
-              <th className="w-[28%] px-4 py-2 font-medium text-muted-foreground">Key</th>
-              <th className="w-[34%] px-4 py-2 font-medium text-muted-foreground">Value</th>
-              <th className="px-4 py-2 font-medium text-muted-foreground">Comment</th>
-              <th className="w-[190px] px-4 py-2 font-medium text-muted-foreground">Actions</th>
+              <th className="w-[28%] px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Key</th>
+              <th className="w-[34%] px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Value</th>
+              <th className="px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Comment</th>
+              <th className="w-[200px] px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -163,11 +163,11 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
               const editing = editingId === row.id;
               const isRevealed = !!revealed[row.id];
               return (
-                <tr key={row.id} className="border-b border-border align-middle">
-                  <td className="px-4 py-2 font-mono text-[12px] cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.key} onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value }))} /> : row.key}</td>
-                  <td className="px-4 py-2 font-mono text-[12px] cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.value} onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))} /> : <span className={cn(!isRevealed && "text-muted-foreground")}>{maskValue(row)}</span>}</td>
-                  <td className="px-4 py-2 text-muted-foreground cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.comment} onChange={(e) => setDraft((d) => ({ ...d, comment: e.target.value }))} /> : (row.comment ?? "")}</td>
-                  <td className="px-4 py-2">
+                <tr key={row.id} className={cn("border-b border-border align-middle transition-colors duration-150", editing ? "bg-accent" : "hover:bg-secondary")}>
+                  <td className="px-5 py-2 font-mono text-[12px] text-foreground cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.key} onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value }))} /> : row.key}</td>
+                  <td className="px-5 py-2 font-mono text-[12px] cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.value} onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))} /> : <span className={cn(isRevealed ? "text-foreground" : "text-muted-foreground")}>{maskValue(row)}</span>}</td>
+                  <td className="px-5 py-2 text-[13px] text-muted-foreground cursor-text" onClick={() => !editing && void startEdit(row)}>{editing ? <Input value={draft.comment} onChange={(e) => setDraft((d) => ({ ...d, comment: e.target.value }))} /> : (row.comment ?? "")}</td>
+                  <td className="px-5 py-2">
                     <div className="flex items-center gap-1">
                       {editing ? (
                         <>
@@ -176,12 +176,12 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
                         </>
                       ) : (
                         <>
-                          <IconBtn label={isRevealed ? "Hide value" : "Reveal value"} onClick={() => void toggleReveal(row)}>{isRevealed ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}</IconBtn>
-                          <IconBtn label="Copy value" onClick={() => void copyValue(row)}><Copy size={16} strokeWidth={1.5} /></IconBtn>
-                          <IconBtn label="Edit variable" onClick={() => void startEdit(row)}><Pencil size={16} strokeWidth={1.5} /></IconBtn>
-                          <IconBtn label="Move up" onClick={() => void move(index, -1)} disabled={index === 0}><ArrowUp size={16} strokeWidth={1.5} /></IconBtn>
-                          <IconBtn label="Move down" onClick={() => void move(index, 1)} disabled={index === rows.length - 1}><ArrowDown size={16} strokeWidth={1.5} /></IconBtn>
-                          <IconBtn label="Delete variable" onClick={() => setDeleteTarget(row)}><Trash2 size={16} strokeWidth={1.5} /></IconBtn>
+                          <IconBtn label={isRevealed ? "Hide value" : "Reveal value"} onClick={() => void toggleReveal(row)}>{isRevealed ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}</IconBtn>
+                          <IconBtn label="Copy value" onClick={() => void copyValue(row)}><Copy size={15} strokeWidth={1.5} /></IconBtn>
+                          <IconBtn label="Edit variable" onClick={() => void startEdit(row)}><Pencil size={15} strokeWidth={1.5} /></IconBtn>
+                          <IconBtn label="Move up" onClick={() => void move(index, -1)} disabled={index === 0}><ArrowUp size={15} strokeWidth={1.5} /></IconBtn>
+                          <IconBtn label="Move down" onClick={() => void move(index, 1)} disabled={index === rows.length - 1}><ArrowDown size={15} strokeWidth={1.5} /></IconBtn>
+                          <IconBtn label="Delete variable" onClick={() => setDeleteTarget(row)}><Trash2 size={15} strokeWidth={1.5} /></IconBtn>
                         </>
                       )}
                     </div>
@@ -190,11 +190,11 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
               );
             })}
             {adding && (
-              <tr className="border-b border-border bg-muted/20 align-middle">
-                <td className="px-4 py-2"><Input autoFocus value={addDraft.key} onChange={(e) => setAddDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" /></td>
-                <td className="px-4 py-2"><Input value={addDraft.value} onChange={(e) => setAddDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" /></td>
-                <td className="px-4 py-2"><Input value={addDraft.comment} onChange={(e) => setAddDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="comment" /></td>
-                <td className="px-4 py-2"><div className="flex items-center gap-1"><Button size="sm" variant="primary" onClick={() => void addVariable()} disabled={createVar.isPending}>Add</Button><Button size="sm" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button></div></td>
+              <tr className="border-b border-border bg-accent/60 align-middle">
+                <td className="px-5 py-2"><Input autoFocus value={addDraft.key} onChange={(e) => setAddDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" /></td>
+                <td className="px-5 py-2"><Input value={addDraft.value} onChange={(e) => setAddDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" /></td>
+                <td className="px-5 py-2"><Input value={addDraft.comment} onChange={(e) => setAddDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="comment" /></td>
+                <td className="px-5 py-2"><div className="flex items-center gap-1"><Button size="sm" variant="primary" onClick={() => void addVariable()} disabled={createVar.isPending}>Add</Button><Button size="sm" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button></div></td>
               </tr>
             )}
           </tbody>
@@ -202,10 +202,10 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
         {!vars.isLoading && rows.length === 0 && !adding && (
           <div className="p-6">
             <div className="max-w-md border border-border bg-card p-6">
-              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Environment</p>
-              <h3 className="mt-2 text-lg font-medium tracking-tight">No variables yet</h3>
-              <p className="mt-2 text-[13px] text-muted-foreground">Add variables manually. Import/export comes in the next step.</p>
-              <Button className="mt-4" variant="primary" size="sm" onClick={() => setAdding(true)}><Plus size={16} strokeWidth={1.5} /> Add variable</Button>
+              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Environment</p>
+              <h3 className="mt-3 text-lg font-semibold tracking-tight text-foreground">No variables yet</h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">Add variables manually or import a .env file into this environment.</p>
+              <Button className="mt-5" variant="primary" size="sm" onClick={() => setAdding(true)}><Plus size={16} strokeWidth={1.5} /> Add variable</Button>
             </div>
           </div>
         )}
@@ -231,7 +231,7 @@ export function VariableEditor({ projectId, environmentId, environmentName }: Pr
 
 function IconBtn({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <button className="inline-flex h-8 w-8 items-center justify-center border border-transparent text-muted-foreground hover:border-border hover:bg-accent hover:text-accent-foreground disabled:opacity-40" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
+    <button className="inline-flex h-7 w-7 items-center justify-center border border-transparent text-muted-foreground transition-[background-color,color,border-color] duration-150 hover:border-input hover:bg-accent hover:text-foreground disabled:opacity-35 disabled:hover:border-transparent disabled:hover:bg-transparent disabled:hover:text-muted-foreground" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
       {children}
     </button>
   );

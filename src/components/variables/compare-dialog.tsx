@@ -94,7 +94,7 @@ export function CompareDialog({ open, onOpenChange, currentEnvironmentId, enviro
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
-            <span className="uppercase tracking-[0.04em]">Env A</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Env A</span>
             <Select value={leftId} onValueChange={(v) => setLeftId(v ?? "")} items={envItems}>
               <SelectTrigger className="w-[180px] font-mono">
                 <SelectValue placeholder="Select..." />
@@ -105,7 +105,7 @@ export function CompareDialog({ open, onOpenChange, currentEnvironmentId, enviro
             </Select>
           </label>
           <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
-            <span className="uppercase tracking-[0.04em]">Env B</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Env B</span>
             <Select value={rightId} onValueChange={(v) => setRightId(v ?? "")} items={envItems}>
               <SelectTrigger className="w-[180px] font-mono">
                 <SelectValue placeholder="Select..." />
@@ -126,21 +126,21 @@ export function CompareDialog({ open, onOpenChange, currentEnvironmentId, enviro
         {rows.length > 0 && (
           <div className="max-h-[60vh] overflow-auto border border-border">
             <table className="w-full border-collapse text-[12px]">
-              <thead className="sticky top-0 bg-background">
+              <thead className="sticky top-0 bg-secondary">
                 <tr className="border-b border-border text-left">
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Key</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">Status</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">{leftName}</th>
-                  <th className="px-3 py-2 font-medium text-muted-foreground">{rightName}</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Key</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Status</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{leftName}</th>
+                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{rightName}</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((r) => (
-                  <tr key={r.key} className="border-b border-border align-middle last:border-b-0">
-                    <td className="px-3 py-2 font-mono">{r.key}</td>
+                  <tr key={r.key} className="border-b border-border align-middle last:border-b-0 hover:bg-secondary">
+                    <td className="px-3 py-2 font-mono text-foreground">{r.key}</td>
                     <td className="px-3 py-2">
                       <span className={cn(
-                        "inline-flex border px-1.5 py-0.5 text-[11px] uppercase tracking-[0.04em]",
+                        "inline-flex border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.04em]",
                         r.status === "same" && "border-success/40 text-success",
                         r.status === "different" && "border-warning/40 text-warning",
                         (r.status === "only_left" || r.status === "only_right") && "border-destructive/40 text-destructive",
@@ -169,9 +169,9 @@ function ValueCell({ value, varId, revealed, onToggle }: { value: string | null;
   const canReveal = !!varId && value !== "";
   return (
     <div className="flex items-center gap-2">
-      <span className="min-w-0 break-all">{display}</span>
+      <span className={cn("min-w-0 break-all", isRevealed ? "text-foreground" : "text-muted-foreground")}>{display}</span>
       {canReveal && (
-        <button type="button" className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-transparent text-muted-foreground hover:border-border hover:bg-accent hover:text-accent-foreground" aria-label={isRevealed ? "Hide value" : "Reveal value"} title={isRevealed ? "Hide value" : "Reveal value"} onClick={() => onToggle(varId)}>
+        <button type="button" className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-transparent text-muted-foreground transition-[background-color,color,border-color] duration-150 hover:border-input hover:bg-accent hover:text-foreground" aria-label={isRevealed ? "Hide value" : "Reveal value"} title={isRevealed ? "Hide value" : "Reveal value"} onClick={() => onToggle(varId)}>
           {isRevealed ? <EyeOff size={14} strokeWidth={1.5} /> : <Eye size={14} strokeWidth={1.5} />}
         </button>
       )}

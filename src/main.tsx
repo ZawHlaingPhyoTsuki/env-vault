@@ -13,16 +13,7 @@ const queryClient = new QueryClient({
   },
 });
 
-function applySystemTheme() {
-  const root = document.documentElement;
-  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  root.classList.toggle("dark", dark);
-}
-
-applySystemTheme();
-window
-  .matchMedia("(prefers-color-scheme: dark)")
-  .addEventListener("change", applySystemTheme);
+document.documentElement.classList.add("dark");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

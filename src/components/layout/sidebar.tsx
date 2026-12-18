@@ -124,16 +124,15 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
   const nameBusy = createProject.isPending || renameProject.isPending || createEnv.isPending || renameEnv.isPending || duplicateEnv.isPending;
 
   return (
-    <aside className="flex w-[260px] shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
-      <div className="flex h-12 items-center justify-between border-b border-sidebar-border px-4">
-        <span className="text-[13px] font-medium tracking-tight">EnvVault</span>
-        <Button variant="ghost" size="icon" aria-label="New project" onClick={() => openNameDialog({ kind: "create-project" })}>
-          <FolderPlus size={16} strokeWidth={1.5} />
+    <aside className="flex w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className="flex items-center justify-between px-3 pb-2 pt-3">
+        <p className="px-1 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Projects</p>
+        <Button variant="ghost" size="icon" aria-label="New project" title="New project" onClick={() => openNameDialog({ kind: "create-project" })}>
+          <FolderPlus size={15} strokeWidth={1.5} />
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto p-2">
-        <p className="px-2 py-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Projects</p>
+      <div className="flex-1 overflow-auto px-2 pb-2">
         {projects.isLoading && <p className="px-2 py-2 text-[13px] text-muted-foreground">Loading...</p>}
         {projects.data?.length === 0 && (
           <div className="px-2 py-4">
@@ -141,7 +140,10 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
             <Button className="mt-3 w-full" variant="primary" size="sm" onClick={() => openNameDialog({ kind: "create-project" })}>
               Create project
             </Button>
-            <div className="mt-2 text-muted-foreground"><Kbd>Ctrl/Cmd+N</Kbd></div>
+            <div className="mt-3 flex items-center gap-2 text-muted-foreground">
+              <Kbd>Ctrl/Cmd+N</Kbd>
+              <span className="text-[11px]">new project</span>
+            </div>
           </div>
         )}
         {projects.data?.map((project) => (
@@ -235,26 +237,28 @@ function ProjectItem(props: {
     <div className="mb-1">
       <div
         className={cn(
-          "group flex items-center border border-transparent",
-          props.selected && "border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground",
+          "group flex items-center border border-transparent transition-colors duration-150",
+          props.selected ? "border-border bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-secondary",
         )}
       >
         <button
-          className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-[13px]"
+          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-[13px]"
           onClick={props.onToggle}
         >
-          {props.expanded ? <ChevronDown size={16} strokeWidth={1.5} /> : <ChevronRight size={16} strokeWidth={1.5} />}
+          <span className={cn("text-muted-foreground", (props.selected || props.expanded) && "text-muted-foreground")}>
+            {props.expanded ? <ChevronDown size={16} strokeWidth={1.5} /> : <ChevronRight size={16} strokeWidth={1.5} />}
+          </span>
           <span className="truncate">{props.project.name}</span>
         </button>
-        <div className="hidden items-center pr-1 group-hover:flex group-focus-within:flex">
-          <IconButton label="Add environment" onClick={props.onCreateEnv}><Plus size={16} strokeWidth={1.5} /></IconButton>
-          <IconButton label="Rename project" onClick={props.onRename}><Pencil size={16} strokeWidth={1.5} /></IconButton>
-          <IconButton label="Delete project" onClick={props.onDelete}><Trash2 size={16} strokeWidth={1.5} /></IconButton>
+        <div className="hidden items-center gap-0.5 pr-1 group-hover:flex group-focus-within:flex">
+          <IconButton label="Add environment" onClick={props.onCreateEnv}><Plus size={14} strokeWidth={1.5} /></IconButton>
+          <IconButton label="Rename project" onClick={props.onRename}><Pencil size={14} strokeWidth={1.5} /></IconButton>
+          <IconButton label="Delete project" onClick={props.onDelete}><Trash2 size={14} strokeWidth={1.5} /></IconButton>
         </div>
       </div>
 
       {props.expanded && (
-        <div className="ml-4 border-l border-sidebar-border pl-2">
+        <div className="ml-4 border-l border-border pl-2">
           {envs.data?.length === 0 && (
             <div className="px-2 py-2 text-[12px] text-muted-foreground">No environments</div>
           )}
@@ -262,25 +266,27 @@ function ProjectItem(props: {
             <div
               key={env.id}
               className={cn(
-                "group/env flex items-center border border-transparent",
-                props.selectedEnvironmentId === env.id && "border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground",
+                "group/env flex items-center border border-transparent transition-colors duration-150",
+                props.selectedEnvironmentId === env.id
+                  ? "border-border bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "hover:bg-secondary",
               )}
             >
               <button
                 className="min-w-0 flex-1 px-2 py-1.5 text-left text-[13px]"
                 onClick={() => props.onSelectEnvironment(env.id)}
               >
-                <span className="truncate font-mono text-[12px]">{env.name}</span>
+                <span className={cn("truncate font-mono text-[12px]", props.selectedEnvironmentId === env.id ? "text-foreground" : "text-muted-foreground")}>{env.name}</span>
               </button>
-              <div className="hidden items-center pr-1 group-hover/env:flex group-focus-within:flex">
-                <IconButton label="Duplicate environment" onClick={() => props.onDuplicateEnv(env)}><Copy size={16} strokeWidth={1.5} /></IconButton>
-                <IconButton label="Rename environment" onClick={() => props.onRenameEnv(env)}><Pencil size={16} strokeWidth={1.5} /></IconButton>
-                <IconButton label="Delete environment" onClick={() => props.onDeleteEnv(env)}><Trash2 size={16} strokeWidth={1.5} /></IconButton>
+              <div className="hidden items-center gap-0.5 pr-1 group-hover/env:flex group-focus-within:flex">
+                <IconButton label="Duplicate environment" onClick={() => props.onDuplicateEnv(env)}><Copy size={14} strokeWidth={1.5} /></IconButton>
+                <IconButton label="Rename environment" onClick={() => props.onRenameEnv(env)}><Pencil size={14} strokeWidth={1.5} /></IconButton>
+                <IconButton label="Delete environment" onClick={() => props.onDeleteEnv(env)}><Trash2 size={14} strokeWidth={1.5} /></IconButton>
               </div>
             </div>
           ))}
           <button
-            className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[12px] text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-[12px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-muted-foreground"
             onClick={props.onCreateEnv}
           >
             <Plus size={14} strokeWidth={1.5} /> Add environment
@@ -294,7 +300,7 @@ function ProjectItem(props: {
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
-      className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      className="inline-flex h-7 w-7 items-center justify-center border border-transparent text-muted-foreground transition-colors duration-150 hover:border-input hover:bg-accent hover:text-foreground"
       aria-label={label}
       title={label}
       onClick={(e) => { e.stopPropagation(); onClick(); }}

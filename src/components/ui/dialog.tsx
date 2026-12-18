@@ -26,26 +26,26 @@ export function Dialog({ open, onOpenChange, title, description, children, class
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={() => onOpenChange(false)} />
+      <div className="absolute inset-0 bg-black/70" onClick={() => onOpenChange(false)} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative z-10 w-full max-w-md border border-border bg-background p-0 text-foreground",
+          "relative z-10 w-full max-w-md border border-border bg-card p-0 text-card-foreground",
           className,
         )}
       >
-        <div className="flex items-start justify-between border-b border-border px-4 py-3">
+        <div className="flex items-start justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-[14px] font-medium tracking-tight">{title}</h2>
-            {description && <p className="mt-1 text-[13px] text-muted-foreground">{description}</p>}
+            <h2 className="text-[14px] font-semibold tracking-tight text-foreground">{title}</h2>
+            {description && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{description}</p>}
           </div>
-          <Button variant="ghost" size="icon" className="-mr-2 -mt-1 h-7 w-7" onClick={() => onOpenChange(false)} aria-label="Close">
+          <Button variant="ghost" size="icon" className="-mr-1 -mt-1 h-7 w-7" onClick={() => onOpenChange(false)} aria-label="Close">
             <X size={16} strokeWidth={1.5} />
           </Button>
         </div>
-        <div className="px-4 py-4">{children}</div>
+        <div className="px-5 py-4">{children}</div>
       </div>
     </div>
   );
