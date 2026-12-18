@@ -22,7 +22,7 @@ EnvVault follows the ArtCraft Launcher visual language: blue-black surfaces, 1px
 - **Sidebar (~260px, `#111216`, right border):** 60px header (`PROJECTS` + square 36px new-project button), project > environment tree, selected rows `#1E222D` with a 2px blue left bar, shortcut footer.
 - **Main workspace:**
   - 60px toolbar with segmented environment tabs on `#161920`/`#1E222D` + blue underline, variable count, and Add variable button. No bottom border.
-  - Variable rows in a full-width bordered list (`#14161B` panel, `#2B3039` dividers, 32px side padding, 30px top padding): each row holds a rounded 44px key tile, mono key + comment, `Value` micro label + masked/revealed mono value, a bordered Reveal/Hide button, square copy/edit/delete buttons, and a vertical move up/down stepper. Editing/adding replaces the row with inline inputs and Save/Add/Cancel buttons.
+  - Variable table in a bordered `#14161B` panel (`#2B3039` grid lines, 32px side padding, 30px top padding): sticky `#161920` header with 10px uppercase columns `KEY | VALUE | COMMENT | ACTIONS`; mono key/value, muted comment, masked/revealed value (revealed uses accent). Actions column keeps square reveal/copy/edit/move/delete buttons. Editing/adding uses inline inputs in cells with Save/Add/Cancel.
   - Empty/error/lock states: bordered dark card with rounded key/lock tile, uppercase micro label, short muted copy, one full-width action.
 - **Status bar (33px, bottom border):** uppercase micro status on the left (`LOCAL VAULT · ENCRYPTED AT REST · OFFLINE`) and auto-lock state on the right.
 - **Dialogs:** square, 1px border, dimmed backdrop (no blur).

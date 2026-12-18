@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,11 +34,14 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
   const [adding, setAdding] = React.useState(false);
   const [addDraft, setAddDraft] = React.useState({ key: "", value: "", comment: "" });
   const [deleteTarget, setDeleteTarget] = React.useState<VariableRow | null>(null);
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const copyTimer = React.useRef<number | null>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     return () => {
       Object.values(revealTimers.current).forEach((t) => window.clearTimeout(t));
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
     };
   }, []);
 
@@ -89,6 +92,9 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
     try {
       const value = revealed[row.id] ?? (await revealVar.mutateAsync(row.id)).value;
       await writeText(value);
+      setCopiedId(row.id);
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopiedId((id) => (id === row.id ? null : id)), 1500);
       toast.success("Copied value");
       window.setTimeout(async () => {
         try {
@@ -200,97 +206,91 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
           </div>
         ) : (
           <div className="border border-border bg-card">
-            {rows.map((row, index) => {
-              const editing = editingId === row.id;
-              const isRevealed = !!revealed[row.id];
-              if (editing) {
-                return (
-                  <div key={row.id} className="border-b border-border bg-accent/30 px-5 py-3 last:border-b-0">
-                    <div className="grid gap-2 md:grid-cols-[1fr_1.5fr_1fr_auto]">
-                      <Input autoFocus className="font-mono text-[12px]" value={draft.key} onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" />
-                      <Input className="font-mono text-[12px]" value={draft.value} onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" />
-                      <Input className="text-[12px]" value={draft.comment} onChange={(e) => setDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="Comment (optional)" />
-                      <div className="flex items-center gap-1.5">
-                        <Button size="sm" variant="primary" className="h-9" onClick={() => void saveEdit(row)} disabled={updateVar.isPending}>Save</Button>
-                        <Button size="sm" variant="secondary" className="h-9" onClick={() => setEditingId(null)}>Cancel</Button>
+            <table className="w-full table-fixed border-collapse text-[13px]">
+              <thead className="sticky top-0 z-10 bg-secondary">
+                <tr className="border-b border-border text-left">
+                  <th className="w-[22%] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Key</th>
+                  <th className="w-[32%] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Value</th>
+                  <th className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Comment</th>
+                  <th className="w-[244px] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => {
+                  const editing = editingId === row.id;
+                  const isRevealed = !!revealed[row.id];
+                  return (
+                    <tr
+                      key={row.id}
+                      className={cn(
+                        "border-b border-border align-middle transition-colors duration-150 last:border-b-0",
+                        editing ? "bg-accent/40" : "hover:bg-accent/20",
+                      )}
+                    >
+                      <td className="px-4 py-2.5 font-mono text-[12px] text-foreground">
+                        {editing ? (
+                          <Input autoFocus value={draft.key} onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" className="h-9 font-mono text-[12px]" />
+                        ) : (
+                          <span className="block truncate" title={row.key}>{row.key}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[12px]">
+                        {editing ? (
+                          <Input value={draft.value} onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" className="h-9 font-mono text-[12px]" />
+                        ) : (
+                          <span className={cn("block truncate", isRevealed ? "text-ring" : "text-muted-foreground")} title={isRevealed ? maskValue(row) : undefined}>
+                            {maskValue(row)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-[12px] text-muted-foreground">
+                        {editing ? (
+                          <Input value={draft.comment} onChange={(e) => setDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="Comment" className="h-9 text-[12px]" />
+                        ) : (
+                          <span className="block truncate" title={row.comment ?? ""}>{row.comment ?? ""}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center justify-start gap-1">
+                          {editing ? (
+                            <>
+                              <Button size="sm" variant="primary" className="h-8" onClick={() => void saveEdit(row)} disabled={updateVar.isPending}>Save</Button>
+                              <Button size="sm" variant="secondary" className="h-8" onClick={() => setEditingId(null)}>Cancel</Button>
+                            </>
+                          ) : (
+                            <>
+                              <RowActionButton label={isRevealed ? "Hide value" : "Reveal value"} onClick={() => void toggleReveal(row)}>
+                                {isRevealed ? <EyeOff size={14} strokeWidth={1.5} /> : <Eye size={14} strokeWidth={1.5} />}
+                              </RowActionButton>
+                              <RowActionButton label={copiedId === row.id ? "Copied" : "Copy value"} onClick={() => void copyValue(row)}>
+                                {copiedId === row.id ? <Check size={14} strokeWidth={1.5} className="text-success" /> : <Copy size={14} strokeWidth={1.5} />}
+                              </RowActionButton>
+                              <RowActionButton label="Edit variable" onClick={() => void startEdit(row)}><Pencil size={14} strokeWidth={1.5} /></RowActionButton>
+                              <RowActionButton label="Move up" onClick={() => void move(index, -1)} disabled={index === 0}><ArrowUp size={14} strokeWidth={1.5} /></RowActionButton>
+                              <RowActionButton label="Move down" onClick={() => void move(index, 1)} disabled={index === rows.length - 1}><ArrowDown size={14} strokeWidth={1.5} /></RowActionButton>
+                              <RowActionButton label="Delete variable" destructive onClick={() => setDeleteTarget(row)}><Trash2 size={14} strokeWidth={1.5} /></RowActionButton>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {adding && (
+                  <tr className="border-b border-border bg-accent/30 align-middle last:border-b-0">
+                    <td className="px-4 py-2.5"><Input autoFocus value={addDraft.key} onChange={(e) => setAddDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" className="h-9 font-mono text-[12px]" /></td>
+                    <td className="px-4 py-2.5"><Input value={addDraft.value} onChange={(e) => setAddDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" className="h-9 font-mono text-[12px]" /></td>
+                    <td className="px-4 py-2.5"><Input value={addDraft.comment} onChange={(e) => setAddDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="Comment" className="h-9 text-[12px]" /></td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-1">
+                        <Button size="sm" variant="primary" className="h-8" onClick={() => void addVariable()} disabled={createVar.isPending}>Add</Button>
+                        <Button size="sm" variant="secondary" className="h-8" onClick={() => setAdding(false)}>Cancel</Button>
                       </div>
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div
-                  key={row.id}
-                  className={cn(
-                    "flex items-center gap-3.5 border-b border-border px-5 py-3.5 transition-colors duration-150 last:border-b-0",
-                    isRevealed ? "bg-accent/40" : "hover:bg-accent/20",
-                  )}
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-border bg-accent text-ring">
-                    <KeyRound size={20} strokeWidth={1.5} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-baseline gap-2.5">
-                      <span className="truncate font-mono text-[13px] font-semibold text-foreground">{row.key}</span>
-                      <span className="truncate text-[12px] text-muted-foreground">{row.comment || "No comment"}</span>
-                    </div>
-                    <div className="mt-1 flex min-w-0 items-center gap-2 text-[12px]">
-                      <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground/70">Value</span>
-                      <span className={cn("truncate font-mono", isRevealed ? "text-ring" : "text-muted-foreground")}>{maskValue(row)}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void toggleReveal(row)}
-                    className="flex h-9 shrink-0 items-center gap-1.5 border border-input bg-card px-3 text-[12px] font-semibold text-foreground transition-colors duration-150 hover:bg-accent"
-                  >
-                    {isRevealed ? <EyeOff size={14} strokeWidth={1.5} /> : <Eye size={14} strokeWidth={1.5} />}
-                    <span>{isRevealed ? "Hide" : "Reveal"}</span>
-                  </button>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <RowActionButton label="Copy value" onClick={() => void copyValue(row)}><Copy size={14} strokeWidth={1.5} /></RowActionButton>
-                    <RowActionButton label="Edit variable" onClick={() => void startEdit(row)}><Pencil size={14} strokeWidth={1.5} /></RowActionButton>
-                    <RowActionButton label="Delete variable" destructive onClick={() => setDeleteTarget(row)}><Trash2 size={14} strokeWidth={1.5} /></RowActionButton>
-                  </div>
-                  <div className="flex shrink-0 flex-col">
-                    <button
-                      type="button"
-                      aria-label="Move up"
-                      title="Move up"
-                      onClick={() => void move(index, -1)}
-                      disabled={index === 0}
-                      className="inline-flex h-6 w-6 items-center justify-center text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-                    >
-                      <ArrowUp size={13} strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Move down"
-                      title="Move down"
-                      onClick={() => void move(index, 1)}
-                      disabled={index === rows.length - 1}
-                      className="inline-flex h-6 w-6 items-center justify-center text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-                    >
-                      <ArrowDown size={13} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-
-            {adding && (
-              <div className="border-b border-border bg-accent/30 px-5 py-3 last:border-b-0">
-                <div className="grid gap-2 md:grid-cols-[1fr_1.5fr_1fr_auto]">
-                  <Input autoFocus className="font-mono text-[12px]" value={addDraft.key} onChange={(e) => setAddDraft((d) => ({ ...d, key: e.target.value }))} placeholder="KEY_NAME" />
-                  <Input className="font-mono text-[12px]" value={addDraft.value} onChange={(e) => setAddDraft((d) => ({ ...d, value: e.target.value }))} placeholder="value" />
-                  <Input className="text-[12px]" value={addDraft.comment} onChange={(e) => setAddDraft((d) => ({ ...d, comment: e.target.value }))} placeholder="Comment (optional)" />
-                  <div className="flex items-center gap-1.5">
-                    <Button size="sm" variant="primary" className="h-9" onClick={() => void addVariable()} disabled={createVar.isPending}>Add</Button>
-                    <Button size="sm" variant="secondary" className="h-9" onClick={() => setAdding(false)}>Cancel</Button>
-                  </div>
-                </div>
-              </div>
-            )}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
@@ -313,15 +313,16 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
   );
 }
 
-function RowActionButton({ label, onClick, children, destructive }: { label: string; onClick: () => void; children: React.ReactNode; destructive?: boolean }) {
+function RowActionButton({ label, onClick, children, disabled, destructive }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean; destructive?: boolean }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "inline-flex h-9 w-9 shrink-0 items-center justify-center border border-input bg-card text-muted-foreground transition-colors duration-150",
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center border border-input bg-card text-muted-foreground transition-colors duration-150 disabled:opacity-35 disabled:hover:bg-card disabled:hover:text-muted-foreground",
         destructive ? "hover:bg-destructive/15 hover:text-destructive" : "hover:bg-accent hover:text-foreground",
       )}
     >
