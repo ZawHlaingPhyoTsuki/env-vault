@@ -88,6 +88,7 @@ See [`docs/SECURITY.md`](./docs/SECURITY.md) for the threat model.
 
 ## Documentation
 
+- [`docs/INSTALL.md`](./docs/INSTALL.md)
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
 - [`docs/DESIGN.md`](./docs/DESIGN.md)
 - [`docs/SECURITY.md`](./docs/SECURITY.md)
