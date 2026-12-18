@@ -31,12 +31,17 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
   const revealTimers = React.useRef<Record<string, number>>({});
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState<{ key: string; value: string; comment: string }>({ key: "", value: "", comment: "" });
+  const draftRef = React.useRef(draft);
+  draftRef.current = draft;
   const [adding, setAdding] = React.useState(false);
   const [addDraft, setAddDraft] = React.useState({ key: "", value: "", comment: "" });
   const [deleteTarget, setDeleteTarget] = React.useState<VariableRow | null>(null);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const copyTimer = React.useRef<number | null>(null);
+  const [filter, setFilter] = React.useState("");
+  const [selectedRowId, setSelectedRowId] = React.useState<string | null>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const filterRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     return () => {
@@ -55,12 +60,23 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
     setEditingId(null);
     setAdding(false);
     setRevealed({});
+    setFilter("");
+    setSelectedRowId(null);
     Object.values(revealTimers.current).forEach((t) => window.clearTimeout(t));
     revealTimers.current = {};
   }, [environmentId]);
 
   const rows = vars.data ?? [];
+  const visibleRows = React.useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) => r.key.toLowerCase().includes(q) || (r.comment ?? "").toLowerCase().includes(q));
+  }, [rows, filter]);
   const maskValue = (row: VariableRow) => revealed[row.id] ?? row.masked_value;
+
+  React.useEffect(() => {
+    if (selectedRowId && !visibleRows.some((r) => r.id === selectedRowId)) setSelectedRowId(null);
+  }, [visibleRows, selectedRowId]);
 
   const scheduleRemask = (id: string) => {
     if (revealTimers.current[id]) window.clearTimeout(revealTimers.current[id]);
@@ -114,11 +130,12 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
   };
 
   const saveEdit = async (row: VariableRow) => {
-    const key = draft.key.trim();
+    const d = draftRef.current;
+    const key = d.key.trim();
     if (!KEY_RE.test(key)) { toast.error("Key must match [A-Za-z_][A-Za-z0-9_]*"); return; }
     if (rows.some((r) => r.id !== row.id && r.key === key)) { toast.error("Duplicate key"); return; }
     try {
-      await updateVar.mutateAsync({ id: row.id, key, value: draft.value, comment: draft.comment || null });
+      await updateVar.mutateAsync({ id: row.id, key, value: d.value, comment: d.comment || null });
       setEditingId(null);
       toast.success("Variable updated");
     } catch (e) { toast.error(String(e)); }
@@ -146,6 +163,69 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
     catch (e) { toast.error(String(e)); }
   };
 
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable;
+      const key = e.key.toLowerCase();
+
+      if ((e.metaKey || e.ctrlKey) && key === "f") {
+        e.preventDefault();
+        filterRef.current?.focus();
+        filterRef.current?.select();
+        return;
+      }
+
+      if (editingId) {
+        if (key === "escape") { e.preventDefault(); setEditingId(null); return; }
+        if ((e.metaKey || e.ctrlKey) && key === "s") {
+          e.preventDefault();
+          const row = rows.find((r) => r.id === editingId);
+          if (row) void saveEdit(row);
+        }
+        if (key === "enter") {
+          e.preventDefault();
+          const row = rows.find((r) => r.id === editingId);
+          if (row) void saveEdit(row);
+        }
+        return;
+      }
+
+      if (typing && key === "escape") {
+        (e.target as HTMLElement | null)?.blur?.();
+        if (filter) setFilter("");
+        return;
+      }
+      if (typing || adding) return;
+
+      if (key === "escape") {
+        if (filter || selectedRowId) { e.preventDefault(); setSelectedRowId(null); setFilter(""); }
+        return;
+      }
+      if (key === "arrowdown" || key === "arrowup") {
+        e.preventDefault();
+        if (visibleRows.length === 0) return;
+        const idx = selectedRowId ? visibleRows.findIndex((r) => r.id === selectedRowId) : -1;
+        if (e.altKey && selectedRowId) {
+          const rowIndex = rows.findIndex((r) => r.id === selectedRowId);
+          if (rowIndex >= 0) void move(rowIndex, key === "arrowup" ? -1 : 1);
+          return;
+        }
+        const nextIdx = key === "arrowdown"
+          ? Math.min(idx + 1, visibleRows.length - 1)
+          : Math.max(idx <= 0 ? 0 : idx - 1, 0);
+        setSelectedRowId(visibleRows[nextIdx]?.id ?? null);
+        return;
+      }
+      if (key === "enter" && selectedRowId) {
+        const row = rows.find((r) => r.id === selectedRowId);
+        if (row) { e.preventDefault(); void startEdit(row); }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rows, visibleRows, selectedRowId, editingId, adding, filter]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-[60px] shrink-0 items-center justify-between gap-3 px-8">
@@ -159,7 +239,7 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
                   type="button"
                   onClick={() => onSelectEnvironment(env.id)}
                   className={cn(
-                    "relative shrink-0 border-l border-border px-4 font-mono text-[12px] transition-colors duration-150 first:border-l-0",
+                    "relative inline-flex h-full shrink-0 items-center border-l border-border px-4 font-mono text-[12px] transition-colors duration-150 first:border-l-0",
                     active
                       ? "bg-accent text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-ring"
                       : "text-muted-foreground hover:text-foreground",
@@ -175,8 +255,16 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          <Input
+            ref={filterRef}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter keys..."
+            className="h-9 w-[180px] font-mono text-[12px]"
+            aria-label="Filter variables"
+          />
           <span className="hidden text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground/70 sm:inline">
-            {rows.length} {rows.length === 1 ? "variable" : "variables"}
+            {visibleRows.length}{filter ? `/${rows.length}` : ""} {visibleRows.length === 1 ? "variable" : "variables"}
           </span>
           <Button
             variant="secondary"
@@ -189,7 +277,7 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
         </div>
       </div>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-8 pb-8 pt-[30px]">
+      <div className="min-h-0 flex-1 px-8 pb-8 pt-[30px]">
         {!vars.isLoading && rows.length === 0 && !adding ? (
           <div className="flex justify-center">
             <div className="w-full max-w-md border border-border bg-card p-6">
@@ -205,26 +293,29 @@ export function VariableEditor({ projectId, environmentId, environmentName, envi
             </div>
           </div>
         ) : (
-          <div className="border border-border bg-card">
+          <div ref={scrollRef} className="max-h-full overflow-y-auto overflow-x-hidden border border-border bg-card">
             <table className="w-full table-fixed border-collapse text-[13px]">
-              <thead className="sticky top-0 z-10 bg-secondary">
-                <tr className="border-b border-border text-left">
-                  <th className="w-[22%] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Key</th>
-                  <th className="w-[32%] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Value</th>
-                  <th className="px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Comment</th>
-                  <th className="w-[244px] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Actions</th>
+              <thead className="sticky top-0 z-10 bg-secondary after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border">
+                <tr className="text-left">
+                  <th className="w-[22%] bg-secondary px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Key</th>
+                  <th className="w-[32%] bg-secondary px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Value</th>
+                  <th className="bg-secondary px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Comment</th>
+                  <th className="w-[244px] bg-secondary px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, index) => {
+                {visibleRows.map((row) => {
+                  const index = rows.findIndex((r) => r.id === row.id);
                   const editing = editingId === row.id;
                   const isRevealed = !!revealed[row.id];
+                  const selected = selectedRowId === row.id;
                   return (
                     <tr
                       key={row.id}
+                      onClick={() => setSelectedRowId(row.id)}
                       className={cn(
                         "border-b border-border align-middle transition-colors duration-150 last:border-b-0",
-                        editing ? "bg-accent/40" : "hover:bg-accent/20",
+                        editing ? "bg-accent/40" : selected ? "bg-accent/30" : "hover:bg-accent/20",
                       )}
                     >
                       <td className="px-4 py-2.5 font-mono text-[12px] text-foreground">

@@ -52,15 +52,20 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        setNameValue("");
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "n") return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable) return;
+      e.preventDefault();
+      setNameValue("");
+      if (e.shiftKey && selectedProjectId) {
+        setNameDialog({ kind: "create-environment", projectId: selectedProjectId });
+      } else if (!e.shiftKey) {
         setNameDialog({ kind: "create-project" });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [selectedProjectId]);
 
   const openNameDialog = (state: NameDialogState, initial = "") => {
     setNameValue(initial);
@@ -177,7 +182,11 @@ export function Sidebar({ selectedProjectId, selectedEnvironmentId, onSelectProj
       </div>
 
       <div className="border-t border-sidebar-border px-4 py-3 text-[10px] uppercase tracking-[0.08em] text-muted-foreground/70">
-        <div className="flex items-center gap-2"><Kbd>Ctrl/Cmd+N</Kbd><span>new project</span></div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2"><Kbd>Ctrl/Cmd+N</Kbd><span>new project</span></div>
+          <div className="flex items-center gap-2"><Kbd>Ctrl/Cmd+Shift+N</Kbd><span>new environment</span></div>
+          <div className="flex items-center gap-2"><Kbd>Ctrl/Cmd+/</Kbd><span>shortcuts</span></div>
+        </div>
       </div>
 
       <Dialog open={!!nameDialog} onOpenChange={(o) => !o && setNameDialog(null)} title={nameDialogTitle}>

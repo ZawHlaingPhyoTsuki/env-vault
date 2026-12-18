@@ -11,9 +11,9 @@ pnpm tauri build
 
 Artifacts are written to `src-tauri/target/release/bundle/`:
 
-- `deb/EnvVault_0.1.0_amd64.deb` (Debian/Ubuntu)
-- `rpm/EnvVault-0.1.0-1.x86_64.rpm` (Fedora/RHEL)
-- `appimage/EnvVault_0.1.0_amd64.AppImage` (portable)
+- `deb/EnvVault_<version>_amd64.deb` (Debian/Ubuntu)
+- `rpm/EnvVault-<version>-1.x86_64.rpm` (Fedora/RHEL)
+- `appimage/EnvVault_<version>_amd64.AppImage` (portable)
 
 > Version numbers in filenames follow `src-tauri/tauri.conf.json`.
 
@@ -49,6 +49,12 @@ EnvVault has no auto-updater. To update:
    - `.deb`: `apt install` upgrades the existing package.
    - `.rpm`: `rpm -Uvh` upgrades.
    - `.AppImage`: replace the old AppImage file with the new one.
+
+Convenience script (Linux `.deb`, after build):
+
+```bash
+./scripts/update-installed.sh
+```
 
 Your vault data is kept across updates:
 

@@ -9,6 +9,8 @@ import { CompareDialog } from "@/components/variables/compare-dialog";
 import { ImportDialog } from "@/components/variables/import-dialog";
 import { VariableEditor } from "@/components/variables/variable-editor";
 import { LockScreen } from "@/components/security/lock-screen";
+import { Dialog } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
 import { useAutoLockMinutes, useLockStatus, useLockVault } from "@/hooks/use-lock";
 import { useInitStatus } from "@/hooks/use-init";
 import { useProjects } from "@/hooks/use-projects";
@@ -40,6 +42,7 @@ function App() {
   const qc = useQueryClient();
   const [importOpen, setImportOpen] = React.useState(false);
   const [compareOpen, setCompareOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const lockStatus = useLockStatus();
   const autoLockMinutes = useAutoLockMinutes();
   const lockVault = useLockVault();
@@ -67,8 +70,40 @@ function App() {
   }, [envs.data, selectedEnvironmentId]);
 
   React.useEffect(() => {
-    if (locked) { setImportOpen(false); setCompareOpen(false); }
+    if (locked) { setImportOpen(false); setCompareOpen(false); setShortcutsOpen(false); }
   }, [locked]);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable;
+      const key = e.key.toLowerCase();
+
+      if (key === "/" && !e.shiftKey) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+      if (typing || importOpen || compareOpen || shortcutsOpen) return;
+      if (key === "i" && !e.shiftKey && selectedEnvironmentId && !locked) {
+        e.preventDefault();
+        setImportOpen(true);
+        return;
+      }
+      if (key === "c" && e.shiftKey && selectedEnvironmentId && !locked) {
+        e.preventDefault();
+        void copyAsEnv();
+        return;
+      }
+      if (key === "l" && !e.shiftKey && !locked && !init.data) {
+        e.preventDefault();
+        void lockVault.mutateAsync().catch((err) => toast.error(String(err)));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedEnvironmentId, locked, init.data, copyAsEnv, lockVault, importOpen, compareOpen, shortcutsOpen]);
 
   React.useEffect(() => {
     const minutes = autoLockMinutes.data ?? 0;
@@ -134,6 +169,7 @@ function App() {
           </div>
         </div>
         <StatusBar autoLockMinutes={autoLockMinutes.data ?? 0} />
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
         {toaster}
       </div>
     );
@@ -156,6 +192,7 @@ function App() {
         />
         <LockScreen />
         <StatusBar autoLockMinutes={autoLockMinutes.data ?? 0} />
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
         {toaster}
       </div>
     );
@@ -238,8 +275,63 @@ function App() {
           />
         </>
       )}
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       {toaster}
     </div>
+  );
+}
+
+function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const groups: Array<{ title: string; items: Array<{ keys: string; label: string }> }> = [
+    {
+      title: "General",
+      items: [
+        { keys: "Ctrl/Cmd + N", label: "New project" },
+        { keys: "Ctrl/Cmd + Shift + N", label: "New environment" },
+        { keys: "Ctrl/Cmd + I", label: "Import .env" },
+        { keys: "Ctrl/Cmd + Shift + C", label: "Copy as .env" },
+        { keys: "Ctrl/Cmd + L", label: "Lock vault" },
+        { keys: "Ctrl/Cmd + /", label: "Show shortcuts" },
+      ],
+    },
+    {
+      title: "Dialogs",
+      items: [
+        { keys: "Esc", label: "Close / cancel" },
+        { keys: "Enter", label: "Submit form" },
+      ],
+    },
+    {
+      title: "Variables",
+      items: [
+        { keys: "Ctrl/Cmd + F", label: "Filter variables" },
+        { keys: "↑ / ↓", label: "Select row" },
+        { keys: "Enter", label: "Edit selected row" },
+        { keys: "Ctrl/Cmd + S", label: "Save edit" },
+        { keys: "Esc", label: "Cancel edit / clear selection" },
+        { keys: "Alt + ↑ / ↓", label: "Reorder selected row" },
+      ],
+    },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts" description="Quick actions for EnvVault." className="max-w-lg">
+      <div className="space-y-4">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">{group.title}</p>
+            <div className="space-y-1.5">
+              {group.items.map((item) => (
+                <div key={item.label} className="flex items-center justify-between gap-4 border-b border-border/60 pb-1.5 last:border-b-0 last:pb-0">
+                  <span className="text-[12px] text-muted-foreground">{item.label}</span>
+                  <Kbd>{item.keys}</Kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Dialog>
   );
 }
 
